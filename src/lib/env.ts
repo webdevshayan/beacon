@@ -30,6 +30,9 @@ const schema = z.object({
   RUN_BUDGET_USD: z.coerce.number().positive().optional(),
   BLOB_READ_WRITE_TOKEN: emptyToUndefined(z.string().min(1).optional()),
   NEXT_PUBLIC_APP_URL: z.string().optional(),
+  // Injected by Vercel (build + runtime) as bare hostname; used as the
+  // canonical URL fallback when NEXT_PUBLIC_APP_URL/NEXTAUTH_URL are unset.
+  VERCEL_URL: z.string().optional(),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -59,7 +62,10 @@ export const LLM_STRONG_MODEL = raw.LLM_STRONG_MODEL ?? "perplexity/sonar-pro";
 export const CRON_SECRET = raw.CRON_SECRET ?? "";
 export const RUN_BUDGET_USD = raw.RUN_BUDGET_USD ?? 0.5;
 export const BLOB_READ_WRITE_TOKEN = raw.BLOB_READ_WRITE_TOKEN ?? "";
-export const APP_URL = raw.NEXT_PUBLIC_APP_URL ?? raw.NEXTAUTH_URL ?? "http://localhost:3000";
+export const APP_URL =
+  raw.NEXT_PUBLIC_APP_URL ??
+  raw.NEXTAUTH_URL ??
+  (raw.VERCEL_URL ? `https://${raw.VERCEL_URL}` : "http://localhost:3000");
 
 export const HAS_OPENROUTER_KEY = OPENROUTER_API_KEY.length > 0;
 export const HAS_BLOB_TOKEN = BLOB_READ_WRITE_TOKEN.length > 0;
