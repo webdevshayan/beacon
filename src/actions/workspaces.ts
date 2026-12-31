@@ -13,7 +13,8 @@ export type OnboardingFormState = { ok: boolean; error?: string };
 
 /**
  * workspaces.create (#6): onboarding one-transaction create. Resolves the
- * owner from the session, never from the payload.
+ * owner from the session, never from the payload. Accepts either the
+ * client-built JSON `payload` field or the raw no-JS form fields.
  */
 export async function createWorkspace(
   _prev: OnboardingFormState,
@@ -25,10 +26,31 @@ export async function createWorkspace(
 
   const rawJson = formData.get("payload");
   let raw: unknown;
-  try {
-    raw = JSON.parse(typeof rawJson === "string" ? rawJson : "");
-  } catch {
-    return { ok: false, error: "Malformed submission." };
+  if (typeof rawJson === "string" && rawJson.trim() !== "") {
+    try {
+      raw = JSON.parse(rawJson);
+    } catch {
+      return { ok: false, error: "Malformed submission." };
+    }
+  } else {
+    // No-JS progressive-enhancement path: build the shape from raw fields.
+    const str = (k: string) => {
+      const v = formData.get(k);
+      return typeof v === "string" ? v.trim() : "";
+    };
+    const competitors: { host: string }[] = [];
+    for (let i = 1; i <= 5; i++) {
+      const h = str(`comp${i}`);
+      if (h) competitors.push({ host: h });
+    }
+    const queries: { template: string; category?: string; city?: string }[] = [];
+    const category = str("category");
+    const city = str("city");
+    for (let i = 1; i <= 3; i++) {
+      const template = str(`tmpl${i}`);
+      if (template) queries.push({ template, ...(category ? { category } : {}), ...(city ? { city } : {}) });
+    }
+    raw = { name: str("name"), host: str("host"), competitors, queries };
   }
   const parsed = createWorkspaceInput.safeParse(raw);
   if (!parsed.success) {

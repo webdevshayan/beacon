@@ -6,42 +6,16 @@ import { Button } from "@/components/ui/primitives";
 
 const initial: OnboardingFormState = { ok: false };
 
-interface QueryRow {
-  template: string;
-  category: string;
-  city: string;
-}
-
 /**
- * Onboarding leaf (#6): collects workspace + domain + competitors + queries
- * and submits them as one JSON payload — the action creates everything in a
- * single transaction.
+ * Onboarding leaf (#6): plain form fields posted straight to the server
+ * action — the action builds the one-transaction create server-side (raw
+ * fields are the no-JS contract, so progressive enhancement works).
  */
 export function OnboardingForm() {
   const [state, formAction, pending] = useActionState(createWorkspace, initial);
 
-  function submit(formData: FormData) {
-    const name = String(formData.get("name") ?? "").trim();
-    const host = String(formData.get("host") ?? "").trim();
-    const category = String(formData.get("category") ?? "").trim();
-    const city = String(formData.get("city") ?? "").trim();
-    const competitors: { host: string; label?: string }[] = [];
-    for (let i = 1; i <= 5; i++) {
-      const cHost = String(formData.get(`comp${i}`) ?? "").trim();
-      if (cHost) competitors.push({ host: cHost });
-    }
-    const queries: QueryRow[] = [];
-    for (let i = 1; i <= 3; i++) {
-      const template = String(formData.get(`tmpl${i}`) ?? "").trim();
-      if (template) queries.push({ template, category, city });
-    }
-    const payload = JSON.stringify({ name, host, competitors, queries });
-    formData.set("payload", payload);
-    formAction(formData);
-  }
-
   return (
-    <form action={submit} className="space-y-6">
+    <form action={formAction} className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm text-slate-300">
           Workspace name
@@ -67,7 +41,7 @@ export function OnboardingForm() {
 
       <div>
         <p className="mb-2 text-sm font-medium text-slate-300">Queries</p>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm text-slate-300">
             Category
             <input name="category" maxLength={80} placeholder="vegan restaurants"

@@ -41,7 +41,7 @@ function incrementRandom(chars: number[]): number[] {
 }
 
 export function ulid(now: number = Date.now()): string {
-  let time = now;
+  const time = now;
   let randomPart: number[];
   if (time === lastTime) {
     randomPart = incrementRandom(lastRandom);

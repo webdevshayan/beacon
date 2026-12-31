@@ -36,6 +36,11 @@ export const DATABASE_URL = raw.DATABASE_URL ?? "file:/tmp/beacon.db";
 export const DATABASE_AUTH_TOKEN = raw.DATABASE_AUTH_TOKEN;
 
 export const OPENROUTER_API_KEY = raw.OPENROUTER_API_KEY ?? "";
+
+/** Live read: lets tests rotate/clear the key after module load. */
+export function getOpenRouterKey(): string {
+  return process.env.OPENROUTER_API_KEY ?? "";
+}
 export const LLM_BASE_URL = raw.LLM_BASE_URL ?? "https://openrouter.ai/api/v1";
 export const LLM_SEARCH_MODEL = raw.LLM_SEARCH_MODEL ?? "perplexity/sonar";
 export const LLM_CHEAP_MODEL = raw.LLM_CHEAP_MODEL ?? "meta-llama/llama-3.3-70b-instruct";

@@ -13,8 +13,9 @@ export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
     environment: "node",
-    // Each test file gets its own worker + module graph, so per-file
-    // `process.env.DATABASE_URL` overrides yield isolated SQLite files.
+    pool: "forks",
+    setupFiles: ["test/helpers/vitest-setup.ts"],
+    // Each test file gets its own forked worker + module graph.
     isolate: true,
     testTimeout: 30000,
     hookTimeout: 30000,

@@ -2,7 +2,7 @@
  * User-facing error strings + envelope helpers (docs/api.md #4).
  * Actions return { ok, error }; JSON routes return { ok, error?, ...payload }.
  */
-export type ActionResult = { ok: true } | { ok: false; error: string };
+export type ActionResult = { ok: boolean; error?: string };
 
 export const MESSAGES = {
   unauthenticated: "Please sign in to continue.",

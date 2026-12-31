@@ -58,5 +58,16 @@ export function ensureDb(): Promise<Client> {
   return readyPromise;
 }
 
+/**
+ * Test hook: re-point the singleton at a test client. All engine/queue/score
+ * code goes through getDb()/getClient(), so this makes offline integration
+ * tests deterministic (per-file or per-case isolated SQLite files).
+ */
+export function __setClientForTests(c: Client): void {
+  client = c;
+  drizzleDb = drizzle(c, { schema });
+  readyPromise = Promise.resolve(c);
+}
+
 export { schema };
 export { DATABASE_URL_DEFAULTED };

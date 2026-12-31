@@ -24,11 +24,15 @@ let counter = 0;
 
 export async function createTestDb(): Promise<TestDb> {
   counter += 1;
-  const filePath = `/tmp/beacon-test-${process.pid}-${Date.now()}-${counter}.db`;
+  const filePath = `/tmp/beacon-test-${process.pid}-${Date.now()}-${counter}-${Math.random().toString(36).slice(2, 8)}.db`;
   setProcessEnvForDb(filePath);
   const client = createClient({ url: `file:${filePath}` });
   await ensureSchema(client);
   const db = drizzle(client, { schema });
+  // Re-point the app singleton at this test DB so ALL engine/queue/score code
+  // runs against the same isolated file.
+  const { __setClientForTests } = await import("@/db");
+  __setClientForTests(client);
   return {
     client,
     db,

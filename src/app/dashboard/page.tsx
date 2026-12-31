@@ -1,4 +1,5 @@
 import { PageHeader, Card } from "@/components/ui/primitives";
+import { RunAuditButton } from "@/components/forms/RunAuditButton";
 import { requireWorkspace } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -7,7 +8,9 @@ export default async function DashboardOverviewPage() {
   const ws = await requireWorkspace();
   return (
     <div>
-      <PageHeader title="Overview" />
+      <PageHeader title="Overview">
+        <RunAuditButton />
+      </PageHeader>
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
           <p className="text-sm text-slate-400">Workspace</p>

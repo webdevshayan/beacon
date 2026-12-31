@@ -1,5 +1,5 @@
 import "server-only";
-import { OPENROUTER_API_KEY, LLM_BASE_URL } from "@/lib/env";
+import { getOpenRouterKey, LLM_BASE_URL } from "@/lib/env";
 import { MODEL_CONFIG, type ModelKind } from "./config";
 
 /**
@@ -56,7 +56,8 @@ export async function callLlm(
   queryText: string,
   options: LlmCallOptions = {},
 ): Promise<LlmCallResult> {
-  if (!OPENROUTER_API_KEY) {
+  const apiKey = getOpenRouterKey();
+  if (!apiKey) {
     throw new LlmKeyMissingError();
   }
   const cfg = MODEL_CONFIG[kind];
@@ -65,7 +66,7 @@ export async function callLlm(
   const maxTokens = options.maxTokens ?? MAX_COMPLETION_TOKENS;
 
   const startedAt = now();
-  const response = await postWithRetry(kind, queryText, cfg.model, maxTokens, fetchImpl, now);
+  const response = await postWithRetry(kind, queryText, cfg.model, maxTokens, fetchImpl, now, apiKey);
   const latencyMs = now() - startedAt;
 
   const bodyText = await response.text();
@@ -92,6 +93,7 @@ async function postWithRetry(
   maxTokens: number,
   fetchImpl: typeof fetch,
   now: () => number,
+  apiKey: string,
 ): Promise<Response> {
   const body = JSON.stringify({
     model,
@@ -109,7 +111,7 @@ async function postWithRetry(
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${OPENROUTER_API_KEY}`,
+          Authorization: `Bearer ${apiKey}`,
         },
         body,
         signal: controller.signal,
@@ -145,6 +147,6 @@ async function postWithRetry(
   throw new LlmTransientError("unreachable retry state");
 }
 
-function sleep(ms: number, now: () => number): Promise<void> {
+function sleep(ms: number, _now: () => number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, Math.max(ms, 0)));
 }
