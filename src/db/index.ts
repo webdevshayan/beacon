@@ -1,0 +1,62 @@
+import "server-only";
+import { createClient, type Client } from "@libsql/client";
+import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
+import { DATABASE_URL, DATABASE_AUTH_TOKEN, DATABASE_URL_DEFAULTED } from "@/lib/env";
+import { ensureSchema } from "./ensureSchema";
+import * as schema from "./schema";
+
+/**
+ * Singleton libSQL client + Drizzle (docs/architecture.md #3). file: URLs
+ * power local dev/CI with zero provisioning; libsql:// runs in production.
+ * Never crashes the process when the DB is unavailable — callers get a
+ * rejected promise they convert to 503 (docs/run-engine.md #7).
+ */
+export type BeaconDb = LibSQLDatabase<typeof schema>;
+
+let client: Client | null = null;
+let drizzleDb: BeaconDb | null = null;
+let readyPromise: Promise<Client> | null = null;
+
+export function getClient(): Client {
+  if (!client) {
+    client = createClient({
+      url: DATABASE_URL,
+      authToken: DATABASE_URL.startsWith("libsql://") ? DATABASE_AUTH_TOKEN : undefined,
+    });
+  }
+  return client;
+}
+
+export function getDb(): BeaconDb {
+  if (!drizzleDb) {
+    drizzleDb = drizzle(getClient(), { schema });
+  }
+  return drizzleDb;
+}
+
+/** Await once before the first DB touch in any entry point. Memoized. */
+export function ensureDb(): Promise<Client> {
+  if (!readyPromise) {
+    readyPromise = (async () => {
+      const c = getClient();
+      if (DATABASE_URL.startsWith("file:")) {
+        // Ensure the parent directory exists for file paths.
+        const fs = await import("node:fs");
+        const path = await import("node:path");
+        const filePath = DATABASE_URL.slice("file:".length);
+        const dir = path.dirname(filePath === "" || filePath === ":memory:" ? "/tmp" : filePath);
+        try {
+          fs.mkdirSync(dir, { recursive: true });
+        } catch {
+          // already exists or unwritable — the client call will surface it
+        }
+      }
+      await ensureSchema(c);
+      return c;
+    })();
+  }
+  return readyPromise;
+}
+
+export { schema };
+export { DATABASE_URL_DEFAULTED };

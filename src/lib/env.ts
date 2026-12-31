@@ -1,0 +1,50 @@
+import "server-only";
+import { z } from "zod";
+
+/**
+ * Server-only env contract (docs/architecture.md #1, docs/security.md S7).
+ * Fail-soft where the platform injects lazily (DATABASE_URL in serverless),
+ * fail-fast where a bad value would silently corrupt money math.
+ */
+const schema = z.object({
+  DATABASE_URL: z.string().min(1).optional(),
+  DATABASE_AUTH_TOKEN: z.string().optional(),
+  AUTH_SECRET: z.string().min(16).optional(),
+  AUTH_TRUST_HOST: z.string().optional(),
+  NEXTAUTH_URL: z.string().optional(),
+  OPENROUTER_API_KEY: z.string().min(1).optional(),
+  LLM_BASE_URL: z.string().optional(),
+  LLM_SEARCH_MODEL: z.string().optional(),
+  LLM_CHEAP_MODEL: z.string().optional(),
+  LLM_STRONG_MODEL: z.string().optional(),
+  CRON_SECRET: z.string().min(1).optional(),
+  RUN_BUDGET_USD: z.coerce.number().positive().optional(),
+  BLOB_READ_WRITE_TOKEN: z.string().min(1).optional(),
+  NEXT_PUBLIC_APP_URL: z.string().optional(),
+});
+
+const parsed = schema.safeParse(process.env);
+if (!parsed.success) {
+  // Config is wrong in a way validation can detect: refuse to boot.
+  throw new Error(`Invalid environment: ${parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
+}
+const raw = parsed.data;
+
+/** True when DATABASE_URL was absent and we fell back to the file:/tmp path. */
+export const DATABASE_URL_DEFAULTED = !raw.DATABASE_URL;
+export const DATABASE_URL = raw.DATABASE_URL ?? "file:/tmp/beacon.db";
+export const DATABASE_AUTH_TOKEN = raw.DATABASE_AUTH_TOKEN;
+
+export const OPENROUTER_API_KEY = raw.OPENROUTER_API_KEY ?? "";
+export const LLM_BASE_URL = raw.LLM_BASE_URL ?? "https://openrouter.ai/api/v1";
+export const LLM_SEARCH_MODEL = raw.LLM_SEARCH_MODEL ?? "perplexity/sonar";
+export const LLM_CHEAP_MODEL = raw.LLM_CHEAP_MODEL ?? "meta-llama/llama-3.3-70b-instruct";
+export const LLM_STRONG_MODEL = raw.LLM_STRONG_MODEL ?? "perplexity/sonar-pro";
+export const CRON_SECRET = raw.CRON_SECRET ?? "";
+export const RUN_BUDGET_USD = raw.RUN_BUDGET_USD ?? 0.5;
+export const BLOB_READ_WRITE_TOKEN = raw.BLOB_READ_WRITE_TOKEN ?? "";
+export const APP_URL = raw.NEXT_PUBLIC_APP_URL ?? raw.NEXTAUTH_URL ?? "http://localhost:3000";
+
+export const HAS_OPENROUTER_KEY = OPENROUTER_API_KEY.length > 0;
+export const HAS_BLOB_TOKEN = BLOB_READ_WRITE_TOKEN.length > 0;
+export const HAS_CRON_SECRET = CRON_SECRET.length > 0;

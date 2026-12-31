@@ -9,12 +9,11 @@ Powered by `perplexity/sonar` via OpenRouter: citations come from the model's `m
 ```bash
 git clone https://github.com/webdevshayan/beacon.git && cd beacon
 npm install
-cp .env.example .env            # fill in at least DATABASE_URL + AUTH_SECRET + OPENROUTER_API_KEY
-npm run db:migrate              # drizzle migrations against your DATABASE_URL
-npm run dev                     # http://localhost:3000
+cp .env.example .env            # fill in at least AUTH_SECRET + OPENROUTER_API_KEY
+npm run dev                     # http://localhost:3000 — schema auto-applies on boot
 ```
 
-Local dev and CI use `DATABASE_URL=file:/tmp/beacon.db` (plain SQLite, zero provisioning). Production uses Turso (`libsql://...` + `DATABASE_AUTH_TOKEN`).
+Local dev and CI use `DATABASE_URL=file:/tmp/beacon.db` (plain SQLite, zero provisioning; if unset at runtime the app degrades to `file:/tmp/beacon.db` and `/api/health` reports `degraded: true` instead of crashing). Production uses Turso (`libsql://...` + `DATABASE_AUTH_TOKEN`). Schema DDL is idempotent (`src/db/ensureSchema.ts`) and applied on first DB touch.
 
 ## Env vars
 

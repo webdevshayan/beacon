@@ -1,0 +1,43 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: file:/tmp/beacon-ci.db
+      AUTH_SECRET: ci-secret-ci-secret-ci-secret-32b
+      NEXTAUTH_URL: http://localhost:3000
+      CRON_SECRET: ci-cron-secret-not-a-real-secret
+      OPENROUTER_API_KEY: "" # tests/e2e run fully offline against fixtures
+      LLM_BASE_URL: http://127.0.0.1:0 # e2e overrides this with the mock server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Secrets scan (#39)
+        run: npm run scan:secrets
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Build
+        run: npm run build
+      - name: Unit tests
+        run: npm test
+      - name: EXPLAIN QUERY PLAN gate (#23)
+        run: npm run check:query-plan
+      - name: E2E integration (offline, mocked LLM)
+        run: npm run test:e2e
