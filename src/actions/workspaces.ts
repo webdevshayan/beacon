@@ -7,7 +7,10 @@ import { requireWorkspace, getSessionContext } from "@/lib/session";
 import { fail, ok, type ActionResult } from "@/lib/errors";
 import { ensureDb, getDb } from "@/db";
 import { workspaces } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
+import { revalidateTag } from "next/cache";
+import { reports } from "@/db/schema";
+import type { FormActionState } from "@/actions/domains";
 
 export type OnboardingFormState = { ok: boolean; error?: string };
 
@@ -65,25 +68,36 @@ export async function createWorkspace(
   redirect("/dashboard");
 }
 
+function formField(formData: FormData, key: string): string {
+  const v = formData.get(key);
+  return typeof v === "string" ? v.trim() : "";
+}
+
 /**
  * workspaces.updateSettings (#34): name, monthly cap, strong-model opt-in
- * (requires explicit price confirmation), report visibility on the latest
- * report. Statement is scoped by the session workspace id.
+ * (requires explicit price confirmation), report visibility. Raw form fields
+ * (progressive enhancement). Statement scoped by the session workspace id.
  */
-export async function updateSettings(_prev: OnboardingFormState, formData: FormData): Promise<ActionResult> {
+export async function updateSettings(_prev: FormActionState, formData: FormData): Promise<ActionResult> {
   let wsId: string;
   try {
     wsId = (await requireWorkspace()).id;
   } catch {
     return fail("unauthenticated");
   }
-  const rawJson = formData.get("payload");
-  let raw: unknown;
-  try {
-    raw = JSON.parse(typeof rawJson === "string" ? rawJson : "");
-  } catch {
-    return fail("invalidInput");
-  }
+
+  const raw: Record<string, unknown> = {};
+  const name = formField(formData, "name");
+  const cap = formField(formData, "monthlyCostCapCents");
+  const strong = formField(formData, "strongModelEnabled");
+  const confirmed = formField(formData, "strongPriceConfirmed");
+  const visibility = formField(formData, "reportVisibility");
+  if (name) raw.name = name;
+  if (cap) raw.monthlyCostCapCents = Number(cap);
+  if (strong) raw.strongModelEnabled = strong === "1";
+  if (strong && confirmed) raw.strongPriceConfirmed = true;
+  if (visibility) raw.reportVisibility = visibility;
+
   const parsed = settingsInput.safeParse(raw);
   if (!parsed.success) return fail("invalidInput");
   if (parsed.data.strongModelEnabled && !parsed.data.strongPriceConfirmed) {
@@ -105,11 +119,9 @@ export async function updateSettings(_prev: OnboardingFormState, formData: FormD
         : {}),
       updatedAt: now,
     })
-    .where(eq(workspaces.id, wsId));
+    .where(eq(workspaces.id, wsId)); // scoped by session workspace (S1)
 
   if (parsed.data.reportVisibility) {
-    const { reports } = await import("@/db/schema");
-    const { desc } = await import("drizzle-orm");
     const latest = await db
       .select({ id: reports.id })
       .from(reports)
@@ -122,7 +134,9 @@ export async function updateSettings(_prev: OnboardingFormState, formData: FormD
         .update(reports)
         .set({ visibility: parsed.data.reportVisibility })
         .where(eq(reports.id, latestReport.id));
+      revalidateTag(`report:${latestReport.id}`);
     }
   }
+  revalidateTag(`costs:${wsId}`);
   return ok();
 }

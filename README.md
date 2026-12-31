@@ -42,6 +42,31 @@ Full contract with comments: `.env.example`. Architecture: `docs/architecture.md
 4. **Pulse**: GitHub Actions pings `/api/queue/run` every 10 min (Vercel Hobby crons cap at 1/day); Vercel cron does daily maintenance.
 5. **Guardrails**: per-run budget, per-workspace monthly cap, 24h response cache, every call ledgered.
 
+## Demo seed (no LLM spend)
+
+```bash
+DATABASE_URL=file:./data/beacon.db npm run seed
+```
+
+Creates a demo workspace auditing a real local market — AI-search visibility
+of Austin vegan-dining media (`atasteofkoko.com` vs `theinfatuation.com`,
+`austin.culturemap.com`, `kut.org`) — from the committed **real**
+`perplexity/sonar` response fixture: 3 runs across 3 days, scores computed by
+the canonical SOV statement, one **public** shareable report (slug printed),
+and honest ledger rows at the fixture's real token cost. Login:
+`demo@beacon.local` / `demo-password-123` (override with `DEMO_PASSWORD`).
+
+## Tests
+
+```bash
+npm run typecheck        # TS strict + noUncheckedIndexedAccess
+npm run lint
+npm test                 # vitest, fully offline (file: SQLite + fixtures)
+npm run check:query-plan # EXPLAIN QUERY PLAN gate at 10k rows
+npm run scan:secrets     # token-shaped string gate
+npm run build && npm run test:e2e  # boots the real server + mock OpenRouter
+```
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

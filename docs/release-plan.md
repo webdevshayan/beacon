@@ -102,3 +102,29 @@ curl -s -o /tmp/r.pdf -w "%{http_code}" -H "Cookie: <session>" \
 - #15 (Turso) must precede the first production run (v0.4.0); local dev always uses `file:`.
 - #18 (heartbeat) is prerequisite for v0.5.0 verification; #3 (Vercel wiring) for everything.
 - Performance budgets #30/#40 are release-blocking, measured on staging URLs and recorded here.
+
+---
+
+## Acceptance evidence (build log, 2026-12-31)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` (TS strict + `noUncheckedIndexedAccess`) | clean |
+| `npm run lint` (eslint flat config incl. RSC-boundary `no-restricted-imports`) | clean |
+| `npm run build` (Next 15.5 production build) | green |
+| `npm test` (vitest, offline, `file:` SQLite per-file isolation) | 105 tests / 14 files green |
+| `npm run check:query-plan` (#23) | SOV statement uses `SEARCH results USING INDEX idx_results_run`; queue picker uses `idx_runs_status_queued`; no full scans at 10k rows |
+| `npm run scan:secrets` (#39) | clean (105 tracked files; committing a fake `sk-or-` token fails CI) |
+| `npm run test:e2e` (offline; fixture-backed mock OpenRouter; real server, real forms) | 38 checks green |
+
+E2E coverage highlights (all over plain HTTP, no-JS form replay):
+signup -> session cookie -> onboarding one-tx (host normalization verified in DB) -> manual dispatch (inline drain -> `succeeded`) -> `results == queries x (1+competitors)` -> scores (fixture SOV 1.0 for the cited domain) -> runs list/detail with raw_response -> `/api/queue/run` 401/401/200{idempotent} -> private report 404, public report 200 with fixture data -> edge OG + `/api/og` PNG (generic fallback for foreign slugs, zero tenant data) -> PDF 401/200 `application/pdf` (payload starts `%PDF-`) -> 31st request/min from one IP -> 429 + `Retry-After` -> ledger shows real fixture cost (387 micros per sonar call).
+
+## Engine-vs-spec deviations (documented, deliberate)
+
+1. **OG engine import**: `next/og` (the `@vercel/og` engine bundled with Next) instead of importing `@vercel/og` directly — same satori/wasm renderer, one less dependency to pin.
+2. **History chart**: small hand-rolled client SVG leaf (`components/charts/SovTrend.tsx`) instead of recharts — fewer deps, smaller bundle, same RSC-leaf contract.
+3. **Edge OG data access**: `opengraph-image.tsx` is edge-runtime; it resolves slugs via `@libsql/client/web` against `libsql://` in production, and renders the generic (tenant-data-free) fallback when the DB is a local `file:` path — edge runtime cannot open local SQLite. The node `/api/og/{slug}` mirror always renders the branded image (e2e verifies both).
+4. **Blob signed URLs**: Vercel Blob public URLs are unguessable random tokens rather than short-TTL signatures; the PDF route still requires session + ownership BEFORE minting/redirecting, and inline streaming (the default without a token) is the fully gated path.
+5. **Public rate limiting**: enforced in edge middleware via the node-runtime `/api/internal/rate-limit` endpoint (edge cannot open SQLite); the limiter itself is the DB-backed single-UPSERT per S6.
+6. **Canonical SOV statement**: implemented verbatim plus two projected aggregates (`SUM(hits) AS hits, SUM(total) AS total`) in the outer SELECT so the `scores` upsert can store hits/total — still exactly one statement with the same CTE and window function.
