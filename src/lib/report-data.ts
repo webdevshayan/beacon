@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { and, asc, eq } from "drizzle-orm";
 import { ensureDb, getDb } from "@/db";
 import { reports, runs, scores, workspaces, queries, results } from "@/db/schema";
@@ -113,15 +114,20 @@ async function buildReportData(
   };
 }
 
-/** Public surface: slug lookup, public visibility ONLY (S3). */
-export async function loadPublicReportBySlug(slug: string): Promise<ReportData | null> {
+/**
+ * Public surface: slug lookup, public visibility ONLY (S3).
+ * Wrapped in React cache (review perf fix 2026-12-31): generateMetadata and
+ * the page component both call this per request — without dedup a single
+ * /r/{slug} render runs buildReportData (5 queries) twice.
+ */
+export const loadPublicReportBySlug = cache(async (slug: string): Promise<ReportData | null> => {
   await ensureDb();
   const db = getDb();
   const rows = await db.select().from(reports).where(eq(reports.slug, slug)).limit(1);
   const report = rows[0];
   if (!report || report.visibility !== "public") return null; // private == nonexistent (S3)
   return buildReportData(report);
-}
+});
 
 /** Dashboard/PDF surface: id + ownership (S2/S9). */
 export async function loadOwnedReport(workspaceId: string, reportId: string): Promise<ReportData | null> {
