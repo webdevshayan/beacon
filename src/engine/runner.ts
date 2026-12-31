@@ -167,6 +167,10 @@ export async function runRun(runId: string, options: RunOptions = {}): Promise<R
   // Stage 7 — SOV scores (idempotent per run via UNIQUE(run_id, domain)).
   await scoreRun(workspaceId, runId, now);
 
+  // Fresh shareable report for every successful run (private by default).
+  const { ensureReportForRun } = await import("./reports");
+  await ensureReportForRun(runId, now);
+
   return { queriesProcessed, resultsRows, cacheHits, llmCalls, warnings };
 }
 

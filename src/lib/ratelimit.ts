@@ -1,5 +1,5 @@
 import "server-only";
-import { getClient } from "@/db";
+import { ensureDb, getClient } from "@/db";
 
 /**
  * DB-backed fixed-window rate limiter (docs/security.md S6, #35). Serverless
@@ -18,6 +18,7 @@ export async function rateLimitConsume(
   windowMs: number,
   now = Date.now(),
 ): Promise<RateLimitResult> {
+  await ensureDb();
   const client = getClient();
   const windowStart = Math.floor(now / windowMs) * windowMs;
   const res = await client.execute({

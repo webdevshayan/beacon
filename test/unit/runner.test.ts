@@ -76,6 +76,15 @@ describe("runRun pipeline (stages 1-9)", () => {
     const scores1 = await db.rawSql(`SELECT domain, sov, rank FROM scores WHERE run_id = ?`, [run1]);
     expect(scores1).toHaveLength(4);
 
+    // Fresh report row minted for the successful run (private by default)
+    const reports1 = await db.rawSql<{ slug: string; visibility: string; run_id: string }>(
+      `SELECT slug, visibility, run_id FROM reports WHERE run_id = ?`,
+      [run1],
+    );
+    expect(reports1).toHaveLength(1);
+    expect(reports1[0]?.visibility).toBe("private");
+    expect(reports1[0]?.slug).toMatch(/^[A-Za-z0-9_-]{22}$/);
+
     // Second run, same day, same queries -> identical cache keys -> 0 LLM calls
     const run2 = await seedRun(db, wsId, { status: "running", runKey: "rk-pipeline-3" });
     fixtureCallCount = 0;

@@ -1,7 +1,13 @@
 import { notFound } from "next/navigation";
 import { PageHeader, StatusBadge, Card, Badge } from "@/components/ui/primitives";
+import { PdfButton } from "@/components/export/PdfButton";
+import { HiddenIdForm } from "@/components/forms/ActionForm";
+import { regenerateReport } from "@/actions/reports";
 import { getRunOwned, listResultsForRun, listQueries } from "@/db/queries/tenants";
 import { requireWorkspace } from "@/lib/session";
+import { ensureDb, getDb } from "@/db";
+import { reports } from "@/db/schema";
+import { and, eq, desc } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +19,15 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
 
   const [resultsRows, queryRows] = await Promise.all([listResultsForRun(ws.id, id), listQueries(ws.id)]);
   const queryById = new Map(queryRows.map((q) => [q.id, q]));
+
+  await ensureDb();
+  const reportRows = await getDb()
+    .select()
+    .from(reports)
+    .where(and(eq(reports.workspaceId, ws.id), eq(reports.runId, id)))
+    .orderBy(desc(reports.generatedAt))
+    .limit(3);
+  const latestReport = reportRows[0] ?? null;
 
   return (
     <div>
@@ -28,6 +43,28 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
         </dl>
         {run.error ? <p className="mt-3 text-sm text-red-300">{run.error}</p> : null}
       </Card>
+
+      {latestReport ? (
+        <Card className="mb-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-semibold text-slate-200">Report</h3>
+              <p className="mt-1 text-xs text-slate-500">
+                visibility: {latestReport.visibility} · pdf: {latestReport.pdfStatus} · slug {latestReport.slug.slice(0, 8)}…
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <HiddenIdForm action={regenerateReport} id={latestReport.runId} submitLabel="regenerate (new slug)" />
+              {latestReport.visibility === "public" ? (
+                <a href={`/r/${latestReport.slug}`} className="text-sm text-sky-300 underline">
+                  View public page
+                </a>
+              ) : null}
+              <PdfButton reportId={latestReport.id} />
+            </div>
+          </div>
+        </Card>
+      ) : null}
 
       {resultsRows.length === 0 ? (
         <Card><p className="text-sm text-slate-400">No results yet.</p></Card>

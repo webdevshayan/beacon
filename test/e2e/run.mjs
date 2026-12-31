@@ -267,6 +267,62 @@ async function main() {
     const unknownSlug = await get("/r/nonexistentslug0000000000aa");
     check("GET /r/{unknown} -> 404", unknownSlug.status === 404, `got ${unknownSlug.status}`);
 
+    // ── public report (v0.7) ────────────────────────────────────────────────
+    const reportRow = (await dbClient.execute(`SELECT id, slug, visibility FROM reports ORDER BY generated_at DESC LIMIT 1`)).rows[0];
+    check("successful run generated a report row", !!reportRow);
+    check("report slug is 22-char base64url", /^[A-Za-z0-9_-]{22}$/.test(String(reportRow?.slug)));
+    // private -> 404 on the public path (S3)
+    const privRes = await get(`/r/${reportRow?.slug}`);
+    check("private report -> 404 on /r/{slug}", privRes.status === 404, `got ${privRes.status}`);
+    // flip visibility (settings UI ships in v0.8)
+    await dbClient.execute({ sql: `UPDATE reports SET visibility = 'public' WHERE id = ?`, args: [reportRow?.id] });
+    const pubRes = await get(`/r/${reportRow?.slug}`);
+    const pubHtml = await pubRes.text();
+    check("public report -> 200 with SOV table", pubRes.status === 200 && pubHtml.includes("Share of voice"), `got ${pubRes.status}`);
+    check("public report shows real fixture data", pubHtml.includes("atasteofkoko.com"));
+
+    // OG images
+    const edgeOg = await get(`/r/${reportRow?.slug}/opengraph-image`);
+    const edgeOgType = edgeOg.headers.get("content-type") ?? "";
+    check("edge opengraph-image -> 200 image/png", edgeOg.status === 200 && edgeOgType.includes("image/png"), `${edgeOg.status} ${edgeOgType}`);
+    const nodeOg = await get(`/api/og/${reportRow?.slug}`);
+    const nodeOgType = nodeOg.headers.get("content-type") ?? "";
+    check("/api/og/{slug} -> 200 image/png", nodeOg.status === 200 && nodeOgType.includes("image/png"), `${nodeOg.status} ${nodeOgType}`);
+    const foreignOg = await get("/api/og/nonexistentslug0000000000aa");
+    check("/api/og/{unknown} -> generic fallback PNG (200, no tenant data)", foreignOg.status === 200 && (foreignOg.headers.get("content-type") ?? "").includes("image/png"));
+
+    // PDF export
+    const pdfNoAuth = await fetch(`${APP}/api/reports/${reportRow?.id}/pdf`);
+    check("PDF without session -> 401", pdfNoAuth.status === 401, `got ${pdfNoAuth.status}`);
+    const pdfRes = await get(`/api/reports/${reportRow?.id}/pdf`);
+    const pdfType = pdfRes.headers.get("content-type") ?? "";
+    check("PDF with session -> 200 application/pdf", pdfRes.status === 200 && pdfType.includes("application/pdf"), `${pdfRes.status} ${pdfType}`);
+    const pdfBuf = await pdfRes.arrayBuffer();
+    check("PDF payload starts with %PDF", String.fromCharCode(...new Uint8Array(pdfBuf).slice(0, 5)) === "%PDF-");
+
+    // Foreign/nonexistent PDF id -> 404 (indistinguishable)
+    const pdfForeign = await get(`/api/reports/does-not-exist`);
+    check("PDF with unknown id -> 404", pdfForeign.status === 404, `got ${pdfForeign.status}`);
+
+    // ── public per-IP rate limit (#29): 31st request/min -> 429 ─────────────
+    const rlSlug = "rltestslug00000000000000aa";
+    await dbClient.execute({
+      sql: `INSERT INTO reports (id, workspace_id, run_id, slug, visibility, title, generated_at, pdf_status)
+            SELECT 'e2e-rl-report', workspace_id, run_id, ?, 'public', title, ?, 'none' FROM reports ORDER BY generated_at DESC LIMIT 1`,
+      args: [rlSlug, Date.now()],
+    });
+    let rl429 = false;
+    let rlRetryAfter = "";
+    for (let i = 0; i < 31; i++) {
+      const res = await get(`/r/${rlSlug}`);
+      if (res.status === 429) {
+        rl429 = true;
+        rlRetryAfter = res.headers.get("retry-after") ?? "";
+        break;
+      }
+    }
+    check("31st request/min from one IP -> 429 + Retry-After", rl429 && rlRetryAfter !== "", `429=${rl429} retry-after=${rlRetryAfter}`);
+
     // ── costs/ledger sanity (fixture cost landed in ledger) ─────────────────
     const ledger = await dbClient.execute(`SELECT kind, COUNT(*) AS n, SUM(cost_usd_micros) AS micros FROM cost_ledger GROUP BY kind`);
     const kinds = Object.fromEntries(ledger.rows.map((r) => [String(r.kind), r]));
