@@ -1,5 +1,6 @@
 import NextAuth from "next-auth";
 import { authConfig } from "@/lib/auth.config";
+import { internalRateLimitToken, INTERNAL_TOKEN_HEADER } from "@/lib/internal-token";
 
 /**
  * Edge middleware:
@@ -8,11 +9,18 @@ import { authConfig } from "@/lib/auth.config";
  * 2. Public per-IP rate limit (S6, #29): /r/* consumes the DB-backed limiter
  *    via the node-runtime /api/internal/rate-limit endpoint, because the edge
  *    runtime cannot touch SQLite. 30 req/min -> 429 + Retry-After.
+ *    The hop is authenticated with a shared-secret header derived from
+ *    AUTH_SECRET (review fix 2026-12-31) — a third party must never be able
+ *    to consume another IP's bucket. The limiter key is the PATH CLASS
+ *    (`r`), not the exact slug: per-path buckets would give an IP 30 req/min
+ *    PER DISTINCT SLUG and weaken enumeration throttling (S4).
  */
 const { auth } = NextAuth(authConfig);
 
 const PUBLIC_RATE_LIMIT = 30;
 const PUBLIC_RATE_WINDOW_MS = 60_000;
+/** Path class used as limiter key material: one bucket per IP for /r/*. */
+const RATE_LIMIT_PATH_CLASS = "r";
 
 function clientIp(headers: Headers): string {
   return (
@@ -41,10 +49,13 @@ export default auth(async function middleware(req) {
       const origin = req.nextUrl.origin;
       const res = await fetch(`${origin}/api/internal/rate-limit`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          [INTERNAL_TOKEN_HEADER]: await internalRateLimitToken(process.env.AUTH_SECRET),
+        },
         body: JSON.stringify({
           ip: clientIp(req.headers),
-          path: pathname,
+          path: RATE_LIMIT_PATH_CLASS,
           limit: PUBLIC_RATE_LIMIT,
           windowMs: PUBLIC_RATE_WINDOW_MS,
         }),

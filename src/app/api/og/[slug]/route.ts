@@ -15,7 +15,10 @@ export const runtime = "nodejs";
 export async function GET(request: Request, ctx: { params: Promise<{ slug: string }> }): Promise<Response> {
   const { slug } = await ctx.params;
   const ipHash = clientIpFromHeaders(request.headers);
-  const rl = await rateLimitConsume(publicRateLimitKey(ipHash, `api/og/${slug}`), 30, 60_000);
+  // One bucket per IP across ALL OG slugs (review fix 2026-12-31): a
+  // per-slug key would let an IP draw 30 req/min PER DISTINCT SLUG and
+  // undermine enumeration throttling (S4).
+  const rl = await rateLimitConsume(publicRateLimitKey(ipHash, "api/og"), 30, 60_000);
   if (!rl.allowed) {
     return new Response("Too Many Requests", {
       status: 429,
