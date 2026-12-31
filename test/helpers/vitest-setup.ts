@@ -8,6 +8,10 @@ import { randomBytes } from "node:crypto";
 process.env.DATABASE_URL = `file:/tmp/beacon-vitest-${process.pid}-${randomBytes(4).toString("hex")}.db`;
 process.env.AUTH_SECRET ??= "test-secret-test-secret-test-32b";
 process.env.NEXTAUTH_URL ??= "http://localhost:3000";
-process.env.OPENROUTER_API_KEY ??= "test-key-not-real";
+// CI sets OPENROUTER_API_KEY="" (empty string is not nullish, so ??= keeps
+// it) which would flip every mocked-LLM path into LlmKeyMissingError. Force
+// the test key; the key-missing behavior is tested by explicitly deleting
+// this var inside the test.
+process.env.OPENROUTER_API_KEY = "test-key-not-real";
 process.env.CRON_SECRET ??= "test-cron-secret";
 process.env.LLM_BASE_URL ??= "http://127.0.0.1:9"; // tests inject fetchImpl; this URL is never hit
