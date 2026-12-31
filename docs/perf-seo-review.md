@@ -29,7 +29,7 @@ Note: locally the edge `opengraph-image` renders the generic fallback by design 
 ## Remaining gaps (filed, not fixed inline)
 
 - **#47 [perf]** — `listRunSnapshots` loads every `scores` row for the workspace instead of only the last N succeeded runs. Linear growth with run count; harmless at MVP scale (50 runs × ≤6 domains), worth an `IN (… LIMIT n)` join before scale-up.
-- Canonical/OG absolute URLs on **statically prerendered** pages (landing) are baked from build-time env — production must build with `NEXT_PUBLIC_APP_URL`/`NEXTAUTH_URL` set (Vercel does this automatically; the deploy workflow's local `npm run build` sanity step does not, but its artifact is not shipped — `vercel build --prod` is).
+- Canonical/OG absolute URLs on **statically prerendered** pages (landing) are baked from build-time env. The Vercel project sets neither `NEXTAUTH_URL` nor `NEXT_PUBLIC_APP_URL`, so the final fix (`cb6fd36`) threads the auto-injected `VERCEL_URL` into the `APP_URL` fallback chain — verified live: robots.txt/sitemap.xml now emit absolute URLs. Residual nit (#48): the resolved hostname is the per-deployment URL rather than the production alias; setting `NEXT_PUBLIC_APP_URL` in project env pins it.
 
 ## SEO state after review
 
