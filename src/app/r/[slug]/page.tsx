@@ -14,11 +14,24 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const report = await loadPublicReportBySlug(slug);
-  if (!report) return { title: "Not found" };
+  if (!report) return { title: "Not found", robots: { index: false, follow: false } };
   return {
     title: report.title,
-    description: `AI-search share of voice report: ${report.workspaceName}`,
-    openGraph: { title: report.title, images: [`/r/${slug}/opengraph-image`] },
+    description: `AI-search share of voice report: ${report.workspaceName} — measured ${new Date(report.generatedAt).toISOString().slice(0, 10)} across ${report.queryCount} customer-style queries.`,
+    alternates: { canonical: `/r/${slug}` },
+    openGraph: {
+      type: "article",
+      title: report.title,
+      description: `AI-search share of voice report: ${report.workspaceName}`,
+      url: `/r/${slug}`,
+      images: [{ url: `/r/${slug}/opengraph-image`, width: 1200, height: 630, alt: report.title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: report.title,
+      description: `AI-search share of voice report: ${report.workspaceName}`,
+      images: [`/r/${slug}/opengraph-image`],
+    },
   };
 }
 
@@ -57,8 +70,19 @@ export default async function PublicReportPage({ params }: { params: Promise<{ s
 
   const leader = report.rows[0];
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: report.title,
+    datePublished: new Date(report.generatedAt).toISOString(),
+    author: { "@type": "Organization", name: report.workspaceName },
+    description: `AI-search share of voice report: ${report.workspaceName}`,
+    url: `/r/${slug}`,
+  };
+
   return (
     <main className="mx-auto max-w-4xl px-6 py-12">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <header className="mb-8">
         <p className="text-xs uppercase tracking-widest text-sky-400">AI search visibility report</p>
         <h1 className="mt-2 text-3xl font-bold">{report.title}</h1>
