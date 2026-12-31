@@ -267,7 +267,7 @@ async function main() {
     check("GET /r/{unknown} -> 404", unknownSlug.status === 404, `got ${unknownSlug.status}`);
 
     // ── public report (v0.7) ────────────────────────────────────────────────
-    const reportRow = (await dbClient.execute(`SELECT id, slug, visibility FROM reports ORDER BY generated_at DESC LIMIT 1`)).rows[0];
+    const reportRow = (await dbClient.execute(`SELECT id, slug, visibility, title FROM reports ORDER BY generated_at DESC LIMIT 1`)).rows[0];
     check("successful run generated a report row", !!reportRow);
     check("report slug is 22-char base64url", /^[A-Za-z0-9_-]{22}$/.test(String(reportRow?.slug)));
     // private -> 404 on the public path (S3)
@@ -321,6 +321,49 @@ async function main() {
       }
     }
     check("31st request/min from one IP -> 429 + Retry-After", rl429 && rlRetryAfter !== "", `429=${rl429} retry-after=${rlRetryAfter}`);
+
+    // ── SEO meta + robots/sitemap (review fix 2026-12-31) ─────────────────
+    // <title> content is HTML-escaped by React (em dashes etc.); decode before comparing.
+    const decodeEntities = (s) => s.replaceAll(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16))).replaceAll("&amp;", "&").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"').replaceAll("&#x27;", "'");
+    const titleTag = /<title>([^<]+)<\/title>/.exec(pubHtml)?.[1];
+    check("public report has <title> from report title", !!titleTag && decodeEntities(titleTag) === reportRow?.title, `${titleTag} vs ${reportRow?.title}`);
+    check("public report has meta description", /<meta name="description" content="[^"]+"\/>/.test(pubHtml));
+    const canonical = /<link rel="canonical" href="([^"]+)"\/>/.exec(pubHtml)?.[1];
+    check("public report has canonical to /r/{slug}", !!canonical && canonical.endsWith(`/r/${reportRow?.slug}`), canonical ?? "none");
+    const ogImage = /<meta property="og:image" content="([^"]+)"\/>/.exec(pubHtml)?.[1];
+    check("public report og:image points at the OG route", !!ogImage && ogImage.includes(`/r/${reportRow?.slug}/opengraph-image`), ogImage ?? "none");
+    check("public report has og:title + og:url + twitter card", /<meta property="og:title"/.test(pubHtml) && /<meta property="og:url"/.test(pubHtml) && /<meta name="twitter:card"/.test(pubHtml));
+    check("public report has JSON-LD", pubHtml.includes('application/ld+json'));
+    const robotsRes = await get("/robots.txt");
+    const robotsBody = await robotsRes.text();
+    check("robots.txt allows / and disallows dashboard/auth/api", robotsRes.status === 200 && robotsBody.includes("Disallow: /dashboard") && robotsBody.includes("Disallow: /signin") && robotsBody.includes("Disallow: /api") && !/Disallow: \/$\n/m.test(robotsBody));
+    const sitemapRes = await get("/sitemap.xml");
+    const sitemapBody = await sitemapRes.text();
+    check("sitemap.xml lists / and the public report only", sitemapRes.status === 200 && sitemapBody.includes("<loc>") && sitemapBody.includes(`/r/${reportRow?.slug}`) && !sitemapBody.includes("/dashboard") && !sitemapBody.includes("rep-A-priv"));
+    check("private reports are not in the sitemap", !sitemapBody.includes("/r/3ybX9zgbkPmpWwzls7Z93w"));
+
+    // ── security headers (review fix 2026-12-31) ─────────────────────────
+    const landingRes = await get("/");
+    const headerChecks = {
+      "x-frame-options": landingRes.headers.get("x-frame-options") === "DENY",
+      "x-content-type-options": landingRes.headers.get("x-content-type-options") === "nosniff",
+      "referrer-policy": landingRes.headers.get("referrer-policy") === "strict-origin-when-cross-origin",
+      "content-security-policy": (landingRes.headers.get("content-security-policy") ?? "").includes("frame-ancestors 'none'"),
+      "permissions-policy": (landingRes.headers.get("permissions-policy") ?? "").length > 0,
+      "strict-transport-security": (landingRes.headers.get("strict-transport-security") ?? "").length > 0,
+    };
+    for (const [name, ok] of Object.entries(headerChecks)) check(`security header ${name}`, ok);
+
+    // ── internal rate-limit endpoint is token-gated (review fix) ─────────
+    const rlUnauth = await fetch(`${APP}/api/internal/rate-limit`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ip: "1.2.3.4", path: "r" }) });
+    check("POST /api/internal/rate-limit without internal token -> 403", rlUnauth.status === 403, `got ${rlUnauth.status}`);
+    const { createHash } = await import("node:crypto");
+    const internalToken = createHash("sha256").update(`${AUTH_SECRET}:beacon-internal-rate-limit-v1`).digest("hex");
+    const rlAuth = await fetch(`${APP}/api/internal/rate-limit`, { method: "POST", headers: { "content-type": "application/json", "x-beacon-internal-token": internalToken }, body: JSON.stringify({ ip: "1.2.3.4", path: "r" }) });
+    const rlAuthBody = await rlAuth.json();
+    check("POST /api/internal/rate-limit with internal token -> allowed", rlAuth.status === 200 && rlAuthBody.allowed === true, JSON.stringify(rlAuthBody));
+    const rlWrongToken = await fetch(`${APP}/api/internal/rate-limit`, { method: "POST", headers: { "content-type": "application/json", "x-beacon-internal-token": "deadbeef" }, body: JSON.stringify({ ip: "1.2.3.4", path: "r" }) });
+    check("POST /api/internal/rate-limit with wrong token -> 403", rlWrongToken.status === 403, `got ${rlWrongToken.status}`);
 
     // ── costs/ledger sanity (fixture cost landed in ledger) ─────────────────
     const ledger = await dbClient.execute(`SELECT kind, COUNT(*) AS n, SUM(cost_usd_micros) AS micros FROM cost_ledger GROUP BY kind`);
