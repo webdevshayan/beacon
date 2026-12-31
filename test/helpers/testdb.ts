@@ -10,7 +10,7 @@ import * as schema from "@/db/schema";
  */
 export function setProcessEnvForDb(filePath: string): void {
   process.env.DATABASE_URL = `file:${filePath}`;
-  process.env.AUTH_SECRET = process.env.AUTH_SECRET ?? "test-secret-test-secret-test-32b";
+  process.env.AUTH_SECRET = process.env.AUTH_SECRET ?? "test-secret-test-secret-test-secret-32b";
   process.env.NEXTAUTH_URL = process.env.NEXTAUTH_URL ?? "http://localhost:3000";
 }
 

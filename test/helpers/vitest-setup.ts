@@ -6,7 +6,7 @@
 import { randomBytes } from "node:crypto";
 
 process.env.DATABASE_URL = `file:/tmp/beacon-vitest-${process.pid}-${randomBytes(4).toString("hex")}.db`;
-process.env.AUTH_SECRET ??= "test-secret-test-secret-test-32b";
+process.env.AUTH_SECRET ??= "test-secret-test-secret-test-secret-32b";
 process.env.NEXTAUTH_URL ??= "http://localhost:3000";
 // CI sets OPENROUTER_API_KEY="" (empty string is not nullish, so ??= keeps
 // it) which would flip every mocked-LLM path into LlmKeyMissingError. Force

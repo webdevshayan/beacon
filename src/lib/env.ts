@@ -16,7 +16,9 @@ const emptyToUndefined = <T extends z.ZodTypeAny>(inner: T) =>
 const schema = z.object({
   DATABASE_URL: emptyToUndefined(z.string().min(1).optional()),
   DATABASE_AUTH_TOKEN: z.string().optional(),
-  AUTH_SECRET: emptyToUndefined(z.string().min(16).optional()),
+  // >=32 bytes: HS256/JWE key material. The README contract always said 32;
+  // the runtime now enforces it (review fix 2026-12-31, was min(16)).
+  AUTH_SECRET: emptyToUndefined(z.string().min(32).optional()),
   AUTH_TRUST_HOST: z.string().optional(),
   NEXTAUTH_URL: z.string().optional(),
   OPENROUTER_API_KEY: emptyToUndefined(z.string().min(1).optional()),
@@ -41,6 +43,8 @@ const raw = parsed.data;
 export const DATABASE_URL_DEFAULTED = !raw.DATABASE_URL;
 export const DATABASE_URL = raw.DATABASE_URL ?? "file:/tmp/beacon.db";
 export const DATABASE_AUTH_TOKEN = raw.DATABASE_AUTH_TOKEN;
+/** JWT signing secret (>=32 bytes). Also seeds the edge->node rate-limit hop token. */
+export const AUTH_SECRET = raw.AUTH_SECRET ?? "";
 
 export const OPENROUTER_API_KEY = raw.OPENROUTER_API_KEY ?? "";
 
