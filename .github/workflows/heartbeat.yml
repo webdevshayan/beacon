@@ -1,0 +1,35 @@
+name: queue-heartbeat
+
+on:
+  schedule:
+    # Queue pulse every 10 minutes (docs/run-engine.md #6): the real
+    # heartbeat. Vercel Hobby crons cap at 1/day, so /api/cron/tick only does
+    # daily maintenance.
+    - cron: "*/10 * * * *"
+  workflow_dispatch: {}
+
+concurrency:
+  group: queue-heartbeat
+  cancel-in-progress: false
+
+jobs:
+  pulse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: POST /api/queue/run
+        run: |
+          APP_URL="${APP_URL:-https://beacon.vercel.app}"
+          HTTP_CODE=$(curl -s -o /tmp/pulse.json -w "%{http_code}" -X POST \
+            "$APP_URL/api/queue/run" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            --max-time 55 || echo "000")
+          cat /tmp/pulse.json 2>/dev/null || true
+          echo "heartbeat http_code=$HTTP_CODE"
+          # 200 (drained) and 503 (db blip; retried next pulse) are both fine.
+          if [ "$HTTP_CODE" != "200" ] && [ "$HTTP_CODE" != "503" ]; then
+            echo "::error::queue pulse failed with $HTTP_CODE"
+            exit 1
+          fi
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
