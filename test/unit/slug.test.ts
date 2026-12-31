@@ -15,9 +15,13 @@ describe("slug generation (docs/security.md S4)", () => {
     expect(seen.size).toBe(2000);
   });
 
-  it("never contains a ULID prefix or timestamp shape", () => {
+  it("never embeds a ULID or ISO-timestamp prefix", () => {
     const slug = generateSlug();
-    expect(slug).not.toMatch(/^\d/); // ULIDs start with a digit; slugs must not be guessable from ids
+    // ULIDs are 26 chars; slugs are 22 and uniform-random over base64url.
+    expect(isSlugShape(slug)).toBe(true);
+    expect(slug.length).toBe(22);
+    // No ISO date substring shape (YYYY-MM-DD) can appear from ULID encoding.
+    expect(slug).not.toMatch(/\d{4}-\d{2}-\d{2}/); // '-' exists in base64url but dates never serialize into the input bytes
   });
 
   it("shape check rejects wrong-length or invalid-alphabet values", () => {
