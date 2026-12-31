@@ -21,13 +21,15 @@ Local dev and CI use `DATABASE_URL=file:/tmp/beacon.db` (plain SQLite, zero prov
 |---|---|---|---|
 | `DATABASE_URL` | yes | — | `file:<path>` (dev/CI) or `libsql://...` (Turso prod) |
 | `DATABASE_AUTH_TOKEN` | prod only | — | Turso auth token |
-| `AUTH_SECRET` | yes | — | NextAuth v5 JWT signing key (>=32 bytes) |
+| `AUTH_SECRET` | yes | — | NextAuth v5 JWT signing key (>=32 bytes, enforced at boot) |
 | `NEXTAUTH_URL` | yes | — | Canonical app URL |
+| `AUTH_TRUST_HOST` | no | — | Trust Host header (Vercel sets this automatically) |
+| `LLM_BASE_URL` | no | `https://openrouter.ai/api/v1` | OpenAI-compatible chat-completions base URL |
 | `OPENROUTER_API_KEY` | yes | — | OpenRouter key (server-only, never client) |
 | `LLM_SEARCH_MODEL` | no | `perplexity/sonar` | Search + citation extraction model |
 | `LLM_CHEAP_MODEL` | no | `meta-llama/llama-3.3-70b-instruct` | Summarize/format model |
 | `LLM_STRONG_MODEL` | no | `perplexity/sonar-pro` | Deeper search; gated behind explicit workspace opt-in |
-| `CRON_SECRET` | yes | — | Bearer token for `/api/queue/run` + `/api/cron/tick` |
+| `CRON_SECRET` | prod only | — | Bearer token for `/api/queue/run` + `/api/cron/tick` (endpoints fail closed without it) |
 | `BLOB_READ_WRITE_TOKEN` | no | — | Vercel Blob for PDFs; omit = inline PDF streaming |
 | `RUN_BUDGET_USD` | no | `0.50` | Max estimated spend per run (pre-dispatch check) |
 | `NEXT_PUBLIC_APP_URL` | no | `http://localhost:3000` | OG/PDF canonical URLs |
