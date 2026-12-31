@@ -3,7 +3,12 @@ import path from "node:path";
 
 export default defineConfig({
   resolve: {
-    alias: { "@": path.resolve(import.meta.dirname, "src") },
+    alias: {
+      "@": path.resolve(import.meta.dirname, "src"),
+      // The real package throws outside a react-server bundling context.
+      "server-only": path.resolve(import.meta.dirname, "test/helpers/empty-module.ts"),
+      "client-only": path.resolve(import.meta.dirname, "test/helpers/empty-module.ts"),
+    },
   },
   test: {
     include: ["test/**/*.test.ts"],
