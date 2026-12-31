@@ -5,21 +5,28 @@ import { z } from "zod";
  * Server-only env contract (docs/architecture.md #1, docs/security.md S7).
  * Fail-soft where the platform injects lazily (DATABASE_URL in serverless),
  * fail-fast where a bad value would silently corrupt money math.
+ *
+ * Empty-string values (CI often sets VAR="") are treated as UNSET — otherwise
+ * `.optional()` still validates "" against min-length and crashes boot-time
+ * page-data collection for edge routes.
  */
+const emptyToUndefined = <T extends z.ZodTypeAny>(inner: T) =>
+  z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), inner);
+
 const schema = z.object({
-  DATABASE_URL: z.string().min(1).optional(),
+  DATABASE_URL: emptyToUndefined(z.string().min(1).optional()),
   DATABASE_AUTH_TOKEN: z.string().optional(),
-  AUTH_SECRET: z.string().min(16).optional(),
+  AUTH_SECRET: emptyToUndefined(z.string().min(16).optional()),
   AUTH_TRUST_HOST: z.string().optional(),
   NEXTAUTH_URL: z.string().optional(),
-  OPENROUTER_API_KEY: z.string().min(1).optional(),
+  OPENROUTER_API_KEY: emptyToUndefined(z.string().min(1).optional()),
   LLM_BASE_URL: z.string().optional(),
   LLM_SEARCH_MODEL: z.string().optional(),
   LLM_CHEAP_MODEL: z.string().optional(),
   LLM_STRONG_MODEL: z.string().optional(),
-  CRON_SECRET: z.string().min(1).optional(),
+  CRON_SECRET: emptyToUndefined(z.string().min(1).optional()),
   RUN_BUDGET_USD: z.coerce.number().positive().optional(),
-  BLOB_READ_WRITE_TOKEN: z.string().min(1).optional(),
+  BLOB_READ_WRITE_TOKEN: emptyToUndefined(z.string().min(1).optional()),
   NEXT_PUBLIC_APP_URL: z.string().optional(),
 });
 

@@ -9,8 +9,7 @@
  * Requires a fresh `next build` first (CI does build -> test -> e2e).
  */
 import { spawn } from "node:child_process";
-import { createServer } from "node:http";
-import { readFileSync, rmSync } from "node:fs";
+import { rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createClient } from "@libsql/client";

@@ -11,7 +11,7 @@
  * Usage: DATABASE_URL=file:./data/beacon.db node scripts/seed.mjs
  */
 import { createClient } from "@libsql/client";
-import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { randomBytes, scryptSync } from "node:crypto";
 import { readFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -107,16 +107,6 @@ function hashPassword(password) {
   const salt = randomBytes(16);
   const dk = scryptSync(password.normalize("NFKC"), salt, 64, { N, r: R, p: P });
   return `scrypt$${N}$${R}$${P}$${salt.toString("hex")}$${dk.toString("hex")}`;
-}
-
-function verifyPassword(password, stored) {
-  const [tag, n, r, p, saltHex, dkHex] = stored.split("$");
-  if (tag !== "scrypt") return false;
-  const expected = Buffer.from(dkHex ?? "", "hex");
-  const actual = scryptSync(password.normalize("NFKC"), Buffer.from(saltHex ?? "", "hex"), expected.length, {
-    N: Number(n), r: Number(r), p: Number(p),
-  });
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
 // ── ULID (26-char Crockford base32) ─────────────────────────────────────────

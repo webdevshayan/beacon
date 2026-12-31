@@ -6,7 +6,6 @@
  */
 import { createClient } from "@libsql/client";
 import { randomUUID } from "node:crypto";
-import path from "node:path";
 import { rmSync } from "node:fs";
 
 const DB = `/tmp/beacon-plan-${process.pid}-${randomUUID().slice(0, 8)}.db`;

@@ -6,7 +6,6 @@
 import { describe, it, expect } from "vitest";
 import { createTestDb, seedWorkspace, seedQuery } from "../helpers/testdb";
 import { checkBudgets, BudgetError, dispatchRunRateLimited, RUN_DISPATCH_LIMIT } from "@/engine/queue";
-import { runRun } from "@/engine/runner";
 import { computeCostMicros } from "@/engine/config";
 
 const fixtureBody = JSON.stringify({
