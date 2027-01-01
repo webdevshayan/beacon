@@ -10,7 +10,7 @@ Eight milestone releases, smallest-first, each independently deployable and veri
 - [ ] PR opens a Vercel preview; merge to main deploys production
 - [ ] Committing a fake `sk-or-` token fails CI (#39)
 - [ ] `docs/*` committed and linked from README
-**Verify deployed**: `curl -s https://beacon.vercel.app/` returns the landing HTML; no `/api` yet.
+**Verify deployed**: `curl -s https://beacon-liard-eight.vercel.app/` returns the landing HTML; no `/api` yet.
 
 ## v0.2.0 — Auth + onboarding
 **Ships**: NextAuth v5 credentials provider (scrypt, JWT sessions), users schema, `/signin`, `/onboarding` (workspace + domain + competitors + queries in one tx), dashboard session gate.
@@ -20,7 +20,7 @@ Eight milestone releases, smallest-first, each independently deployable and veri
 - [ ] Passwords stored as `scrypt$N$r$p$salt$dk`; JWT signed with `AUTH_SECRET`
 - [ ] Unauthenticated `/dashboard` redirects to `/signin`
 - [ ] Onboarding tx rolls back on partial failure
-**Verify deployed**: `curl -s -o /dev/null -w "%{http_code}" https://beacon.vercel.app/dashboard` -> `307` (redirect to signin).
+**Verify deployed**: `curl -s -o /dev/null -w "%{http_code}" https://beacon-liard-eight.vercel.app/dashboard` -> `307` (redirect to signin).
 
 ## v0.3.0 — Domains + competitors + queries
 **Ships**: domains CRUD, competitors CRUD (normalization + self/duplicate guards), queries CRUD with template validation.
@@ -40,7 +40,7 @@ Eight milestone releases, smallest-first, each independently deployable and veri
 - [ ] `raw_response` stored verbatim; contract test (#16) passes offline in CI
 - [ ] `DATABASE_URL=file:` works locally/CI, `libsql://` on Vercel
 - [ ] Failed query marks run `failed` with error text
-**Verify deployed**: trigger run in dashboard; `curl -s https://beacon.vercel.app/dashboard/runs` (session) shows the run; DB row count `results == queries × (1 + competitors)`.
+**Verify deployed**: trigger run in dashboard; `curl -s https://beacon-liard-eight.vercel.app/dashboard/runs` (session) shows the run; DB row count `results == queries × (1 + competitors)`.
 
 ## v0.5.0 — Cron + idempotency + retry
 **Ships**: queue runner (`run_key` UNIQUE idempotency, attempts<3, status machine), Actions heartbeat every 10min + Vercel daily tick, stale-run reaper, CRON_SECRET constant-time auth, DB integration tests on `file:` SQLite.
@@ -52,8 +52,8 @@ Eight milestone releases, smallest-first, each independently deployable and veri
 - [ ] Integration suite green in CI with only `DATABASE_URL=file:/tmp/test.db`
 **Verify deployed**:
 ```bash
-curl -s -X POST https://beacon.vercel.app/api/queue/run                                # 401
-curl -s -X POST https://beacon.vercel.app/api/queue/run -H "Authorization: Bearer $CRON_SECRET"
+curl -s -X POST https://beacon-liard-eight.vercel.app/api/queue/run                                # 401
+curl -s -X POST https://beacon-liard-eight.vercel.app/api/queue/run -H "Authorization: Bearer $CRON_SECRET"
 # -> {"picked":0,...} then with a queued run -> picked:1, succeeded:1
 ```
 
@@ -78,11 +78,11 @@ curl -s -X POST https://beacon.vercel.app/api/queue/run -H "Authorization: Beare
 - [ ] #37 suite green: every path denies cross-workspace access
 **Verify deployed**:
 ```bash
-curl -s -o /dev/null -w "%{http_code}" https://beacon.vercel.app/r/{public_slug}      # 200
-curl -s -o /dev/null -w "%{http_code}" https://beacon.vercel.app/r/unknownslug        # 404
-curl -s -I https://beacon.vercel.app/r/{public_slug}/opengraph-image | head -1        # 200, image/png
+curl -s -o /dev/null -w "%{http_code}" https://beacon-liard-eight.vercel.app/r/{public_slug}      # 200
+curl -s -o /dev/null -w "%{http_code}" https://beacon-liard-eight.vercel.app/r/unknownslug        # 404
+curl -s -I https://beacon-liard-eight.vercel.app/r/{public_slug}/opengraph-image | head -1        # 200, image/png
 curl -s -o /tmp/r.pdf -w "%{http_code}" -H "Cookie: <session>" \
-  https://beacon.vercel.app/api/reports/{id}/pdf                                      # 200 application/pdf
+  https://beacon-liard-eight.vercel.app/api/reports/{id}/pdf                                      # 200 application/pdf
 ```
 
 ## v0.8.0 — Cost guardrails + costs dashboard

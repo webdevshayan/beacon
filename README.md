@@ -32,7 +32,7 @@ Local dev and CI use `DATABASE_URL=file:/tmp/beacon.db` (plain SQLite, zero prov
 | `CRON_SECRET` | prod only | — | Bearer token for `/api/queue/run` + `/api/cron/tick` (endpoints fail closed without it) |
 | `BLOB_READ_WRITE_TOKEN` | no | — | Vercel Blob for PDFs; omit = inline PDF streaming |
 | `RUN_BUDGET_USD` | no | `0.50` | Max estimated spend per run (pre-dispatch check) |
-| `NEXT_PUBLIC_APP_URL` | no | `http://localhost:3000` | OG/PDF canonical URLs |
+| `NEXT_PUBLIC_APP_URL` | no | `http://localhost:3000` | Canonical/OG/sitemap URLs (self-hosting only; on Vercel the injected production/deployment URL wins) |
 
 Full contract with comments: `.env.example`. Architecture: `docs/architecture.md`. Data model: `docs/data-model.md`. Run engine: `docs/run-engine.md`. Security: `docs/security.md`. Routes: `docs/api.md`. Milestones: `docs/release-plan.md`.
 

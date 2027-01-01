@@ -78,10 +78,10 @@ All JSON routes use one envelope: `{ ok: boolean, error?: string, ...payload }`.
 ## 5. Curl verification snippets (release checks)
 
 ```bash
-curl -s https://beacon.vercel.app/api/health                                  # {"ok":true,...}
-curl -s -X POST https://beacon.vercel.app/api/queue/run                       # 401 unauthorized
-curl -s -X POST https://beacon.vercel.app/api/queue/run \
+curl -s https://beacon-liard-eight.vercel.app/api/health                                  # {"ok":true,...}
+curl -s -X POST https://beacon-liard-eight.vercel.app/api/queue/run                       # 401 unauthorized
+curl -s -X POST https://beacon-liard-eight.vercel.app/api/queue/run \
   -H "Authorization: Bearer $CRON_SECRET"                                     # {"picked":0,...}
-curl -s -o /dev/null -w "%{http_code}" https://beacon.vercel.app/r/unknownslug # 404
-curl -s -I "https://beacon.vercel.app/r/{slug}/opengraph-image" | head -1     # 200 image/png
+curl -s -o /dev/null -w "%{http_code}" https://beacon-liard-eight.vercel.app/r/unknownslug # 404
+curl -s -I "https://beacon-liard-eight.vercel.app/r/{slug}/opengraph-image" | head -1     # 200 image/png
 ```

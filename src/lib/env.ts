@@ -33,6 +33,10 @@ const schema = z.object({
   // Injected by Vercel (build + runtime) as bare hostname; used as the
   // canonical URL fallback when NEXT_PUBLIC_APP_URL/NEXTAUTH_URL are unset.
   VERCEL_URL: z.string().optional(),
+  // Vercel-injected (build + runtime, all deployments): the project's
+  // PRODUCTION domain (bare hostname) and the deployment track.
+  VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(),
+  VERCEL_ENV: z.string().optional(),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -62,10 +66,33 @@ export const LLM_STRONG_MODEL = raw.LLM_STRONG_MODEL ?? "perplexity/sonar-pro";
 export const CRON_SECRET = raw.CRON_SECRET ?? "";
 export const RUN_BUDGET_USD = raw.RUN_BUDGET_USD ?? 0.5;
 export const BLOB_READ_WRITE_TOKEN = raw.BLOB_READ_WRITE_TOKEN ?? "";
+
+// Canonical origin (no trailing slash) for metadataBase, canonical/og:url,
+// robots.txt and sitemap.xml. On Vercel the platform-injected URLs are
+// authoritative: production emits VERCEL_PROJECT_PRODUCTION_URL, previews
+// emit the host actually serving the request. An env var pinned to an old
+// preview host, or a localhost value copied from .env.example, must never
+// leak into a deployed canonical or robots Sitemap line again (both happened).
+const EXPLICIT_APP_URL = raw.NEXT_PUBLIC_APP_URL ?? raw.NEXTAUTH_URL;
+// Vercel injects bare hostnames; tolerate a scheme'd value just in case.
+const toOrigin = (host?: string): string | undefined => {
+  if (!host) return undefined;
+  const trimmed = host.trim().replace(/\/+$/, "");
+  if (!trimmed) return undefined;
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+};
+const PRODUCTION_ORIGIN = toOrigin(raw.VERCEL_PROJECT_PRODUCTION_URL);
+const DEPLOYMENT_ORIGIN = toOrigin(raw.VERCEL_URL);
+const ON_VERCEL = Boolean(raw.VERCEL_ENV || raw.VERCEL_URL || raw.VERCEL_PROJECT_PRODUCTION_URL);
+const isLocalUrl = (url: string): boolean =>
+  /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(url);
 export const APP_URL =
-  raw.NEXT_PUBLIC_APP_URL ??
-  raw.NEXTAUTH_URL ??
-  (raw.VERCEL_URL ? `https://${raw.VERCEL_URL}` : "http://localhost:3000");
+  (raw.VERCEL_ENV === "production" && PRODUCTION_ORIGIN) ? PRODUCTION_ORIGIN :
+  (ON_VERCEL && DEPLOYMENT_ORIGIN) ? DEPLOYMENT_ORIGIN :
+  (EXPLICIT_APP_URL && !(ON_VERCEL && isLocalUrl(EXPLICIT_APP_URL)) ? EXPLICIT_APP_URL : undefined) ??
+  PRODUCTION_ORIGIN ??
+  DEPLOYMENT_ORIGIN ??
+  "http://localhost:3000";
 
 export const HAS_OPENROUTER_KEY = OPENROUTER_API_KEY.length > 0;
 export const HAS_BLOB_TOKEN = BLOB_READ_WRITE_TOKEN.length > 0;
