@@ -32,4 +32,5 @@ jobs:
             exit 1
           fi
         env:
+          APP_URL: ${{ secrets.APP_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
