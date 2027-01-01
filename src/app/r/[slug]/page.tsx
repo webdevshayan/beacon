@@ -82,7 +82,7 @@ export default async function PublicReportPage({ params }: { params: Promise<{ s
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-12">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c").replace(/>/g, "\\u003e") }} />
       <header className="mb-8">
         <p className="text-xs uppercase tracking-widest text-sky-400">AI search visibility report</p>
         <h1 className="mt-2 text-3xl font-bold">{report.title}</h1>
