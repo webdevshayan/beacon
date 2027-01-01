@@ -30,7 +30,7 @@ export async function addQuery(_prev: FormActionState, formData: FormData): Prom
     if (err instanceof Error && err.name === "DuplicateQueryError") return fail("queryDuplicate");
     throw err;
   }
-  revalidateTag(`runs:${wsId}`);
+  revalidateTag(`runs:${wsId}`, { expire: 0 });
   return ok();
 }
 
@@ -56,7 +56,7 @@ export async function updateQuery(_prev: FormActionState, formData: FormData): P
   if (affected === 0 && formData.get("id")) {
     // foreign/nonexistent id: success-shape, no oracle (S1)
   }
-  revalidateTag(`runs:${wsId}`);
+  revalidateTag(`runs:${wsId}`, { expire: 0 });
   return ok();
 }
 
@@ -70,6 +70,6 @@ export async function deactivateQuery(_prev: FormActionState, formData: FormData
   const parsed = idInput.safeParse({ id: formData.get("id") });
   if (!parsed.success) return fail("invalidInput");
   await deactivateQueryCore(wsId, parsed.data.id);
-  revalidateTag(`runs:${wsId}`);
+  revalidateTag(`runs:${wsId}`, { expire: 0 });
   return ok();
 }

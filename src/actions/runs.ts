@@ -37,7 +37,7 @@ export async function dispatchRun(_prev: FormActionState, _formData: FormData): 
     return { ok: false, error: MESSAGES.budgetRun };
   }
   if (!result.created) {
-    revalidateTag(`runs:${ws.id}`);
+    revalidateTag(`runs:${ws.id}`, { expire: 0 });
     return ok(); // idempotent replay: no-op success (docs/api.md #4)
   }
 
@@ -47,7 +47,7 @@ export async function dispatchRun(_prev: FormActionState, _formData: FormData): 
   } catch {
     // leave queued; heartbeat will pick it up
   }
-  revalidateTag(`runs:${ws.id}`);
-  revalidateTag(`sov:${ws.id}`);
+  revalidateTag(`runs:${ws.id}`, { expire: 0 });
+  revalidateTag(`sov:${ws.id}`, { expire: 0 });
   return ok();
 }

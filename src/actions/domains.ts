@@ -15,9 +15,9 @@ import { ok, fail, type ActionResult } from "@/lib/errors";
 export type FormActionState = { ok: boolean; error?: string };
 
 function revalidateWorkspace(wsId: string) {
-  revalidateTag(`sov:${wsId}`);
-  revalidateTag(`runs:${wsId}`);
-  revalidateTag(`costs:${wsId}`);
+  revalidateTag(`sov:${wsId}`, { expire: 0 });
+  revalidateTag(`runs:${wsId}`, { expire: 0 });
+  revalidateTag(`costs:${wsId}`, { expire: 0 });
 }
 
 export async function addDomain(_prev: FormActionState, formData: FormData): Promise<ActionResult> {

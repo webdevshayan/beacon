@@ -134,9 +134,9 @@ export async function updateSettings(_prev: FormActionState, formData: FormData)
         .update(reports)
         .set({ visibility: parsed.data.reportVisibility })
         .where(eq(reports.id, latestReport.id));
-      revalidateTag(`report:${latestReport.id}`);
+      revalidateTag(`report:${latestReport.id}`, { expire: 0 });
     }
   }
-  revalidateTag(`costs:${wsId}`);
+  revalidateTag(`costs:${wsId}`, { expire: 0 });
   return ok();
 }

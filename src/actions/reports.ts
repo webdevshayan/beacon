@@ -22,7 +22,7 @@ export async function regenerateReport(_prev: FormActionState, formData: FormDat
   if (!parsed.success) return fail("invalidInput");
   const reportId = await regenerateReportCore(wsId, parsed.data.id);
   if (reportId) {
-    revalidateTag(`runs:${wsId}`);
+    revalidateTag(`runs:${wsId}`, { expire: 0 });
   }
   return ok();
 }

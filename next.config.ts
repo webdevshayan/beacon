@@ -2,7 +2,6 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["@react-pdf/renderer"],
-  eslint: { ignoreDuringBuilds: true },
   async headers() {
     // Security headers (review fix 2026-12-31): previously the app shipped
     // none. CSP allows inline scripts/styles because Next hydrates via
