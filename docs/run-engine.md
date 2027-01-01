@@ -46,7 +46,7 @@ One transaction per query: insert `(1 + K)` rows (own domain + K competitors) wi
 Immediately after a run's last query succeeds: run the **canonical single SOV statement** (`docs/data-model.md` §5, one window-function query, SQLite dialect `CAST AS REAL`) scoped to the run set, upsert into `scores` (`UNIQUE(run_id, domain)`), then `revalidateTag("sov:{workspaceId}")` (#24). No N+1 aggregation in JS — the SQL is the aggregator.
 
 ### 1.6 Cost ledger (`engine/ledger.ts`)
-Every call — success, failure, cache hit — appends a `cost_ledger` row: `kind`, `model`, `tokens_in/out`, `cost_usd_micros` (from `engine/config.ts` price map), `run_id` when applicable. Cache hits log `kind='cache_hit'` with 0 micros. `/dashboard/costs` reads month-to-date from here (#31).
+Every call (success, failure, cache hit) appends a `cost_ledger` row: `kind`, `model`, `tokens_in/out`, `cost_usd_micros` (from `engine/config.ts` price map), `run_id` when applicable. Cache hits log `kind='cache_hit'` with 0 micros. `/dashboard/costs` reads month-to-date from here (#31).
 
 ## 2. Idempotency and reproducibility
 

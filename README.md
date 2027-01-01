@@ -1,6 +1,6 @@
 # Beacon
 
-Beacon is an **AI-search visibility auditor**: register your domain and your competitors, and Beacon periodically asks an AI search API the questions your customers actually ask (`best {category} in {city}`), then measures how often the AI cites you vs each competitor — your **share-of-voice** — with history, public report pages, OG images, PDF export, and hard cost guardrails.
+Beacon is an **AI-search visibility auditor**: register your domain and your competitors, and Beacon periodically asks an AI search API the questions your customers actually ask (`best {category} in {city}`), then measures how often the AI cites you vs each competitor (your **share-of-voice**), with history, public report pages, OG images, PDF export, and hard cost guardrails.
 
 Powered by `perplexity/sonar` via OpenRouter: citations come from the model's `message.annotations[].url_citation.url` and are hostname-matched against your watchlist. Scoring is one window-function SQL query (`docs/data-model.md` §5).
 
@@ -50,9 +50,9 @@ Full contract with comments: `.env.example`. Architecture: `docs/architecture.md
 DATABASE_URL=file:./data/beacon.db npm run seed
 ```
 
-Creates a demo workspace auditing a real local market — AI-search visibility
+Creates a demo workspace auditing a real local market, AI-search visibility
 of Austin vegan-dining media (`atasteofkoko.com` vs `theinfatuation.com`,
-`austin.culturemap.com`, `kut.org`) — from the committed **real**
+`austin.culturemap.com`, `kut.org`), from the committed **real**
 `perplexity/sonar` response fixture: 3 runs across 3 days, scores computed by
 the canonical SOV statement, one **public** shareable report (slug printed),
 and honest ledger rows at the fixture's real token cost. Login:

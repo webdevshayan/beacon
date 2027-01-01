@@ -100,4 +100,4 @@ Verdict legend: **PASS** = attack repelled, no data/behavior leak; **FIXED** = a
 
 ## Environment note
 
-The production deployment runs in degraded mode (per-instance ephemeral file DB — Turso not provisioned). All rate-limit and budget guarantees above are **per-instance** in that mode: the DB-backed limiter survives *restart* (verified) but is not shared across instances. This is a deployment gap, not a code gap — Turso provisioning collapses the two instances onto one table and restores the full guarantee.
+The production deployment runs in degraded mode (per-instance ephemeral file DB, Turso not provisioned). All rate-limit and budget guarantees above are **per-instance** in that mode: the DB-backed limiter survives *restart* (verified) but is not shared across instances. This is a deployment gap, not a code gap; Turso provisioning collapses the two instances onto one table and restores the full guarantee.

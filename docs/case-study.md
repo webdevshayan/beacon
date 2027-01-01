@@ -44,7 +44,7 @@ The model produces observations; the database produces the metric. Every row kee
 
 ## Security
 
-Before shipping we ran ~85 live adversarial checks: cross-tenant IDOR, slug enumeration, cost sabotage, rate limits, auth, injection. Two real vulnerabilities surfaced, both in rate-limit plumbing: an unauthenticated internal endpoint that let anyone burn another IP's request bucket — a free DoS oracle — and per-slug limiter buckets that multiplied the public limit. Both fixed: the endpoint now requires an `AUTH_SECRET`-derived token compared timing-safely, and limiter keys are path classes, not raw paths. It also caught the app shipping with no security headers; six now ship, asserted in E2E. The rest held: IDOR failed; 100,000 generated slugs were all unique.
+Before shipping we ran ~85 live adversarial checks: cross-tenant IDOR, slug enumeration, cost sabotage, rate limits, auth, injection. Two real vulnerabilities surfaced, both in rate-limit plumbing: an unauthenticated internal endpoint that let anyone burn another IP's request bucket (a free DoS oracle), and per-slug limiter buckets that multiplied the public limit. Both fixed: the endpoint now requires an `AUTH_SECRET`-derived token compared timing-safely, and limiter keys are path classes, not raw paths. It also caught the app shipping with no security headers; six now ship, asserted in E2E. The rest held: IDOR failed; 100,000 generated slugs were all unique.
 
 ## Measured performance
 
