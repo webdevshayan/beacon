@@ -21,7 +21,7 @@
     "@vercel/blob": "^1.1.1",
     "drizzle-orm": "^0.44.5",
     "next": "^15.5.4",
-    "next-auth": "5.0.0-beta.29",
+    "next-auth": "^5.0.0-beta.32",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "zod": "^3.25.76"
@@ -39,5 +39,6 @@
     "typescript": "^5.9.2",
     "typescript-eslint": "^8.43.0",
     "vitest": "^3.2.4"
-  }
+  },
+  "author": "Shayan Ali <webdevshayan@gmail.com>"
 }
