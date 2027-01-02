@@ -2,6 +2,15 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["@react-pdf/renderer"],
+  experimental: {
+    serverActions: {
+      // #45: pin the Server Action body limit explicitly at 1mb so Next
+      // enforces it and rejects oversized action bodies with 413 ("Body
+      // exceeded 1 MB limit") instead of surfacing an opaque failure.
+      // Key verified against next 16.5.3: experimental.serverActions.bodySizeLimit
+      bodySizeLimit: "1mb",
+    },
+  },
   async headers() {
     // Security headers (review fix 2026-12-31): previously the app shipped
     // none. CSP allows inline scripts/styles because Next hydrates via
