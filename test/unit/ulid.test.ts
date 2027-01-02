@@ -21,6 +21,13 @@ describe("ulid", () => {
     expect(ids.size).toBe(5000);
   });
 
+  it("10,000 generated ids are unique and well-formed (#46 guard: PK volume)", () => {
+    const ids = new Set<string>();
+    for (let i = 0; i < 10_000; i++) ids.add(ulid());
+    expect(ids.size).toBe(10_000);
+    for (const id of ids) expect(isUlid(id)).toBe(true);
+  });
+
   it("shape check rejects foreign ids", () => {
     expect(isUlid("hello")).toBe(false);
     expect(isUlid("0LLLLLLLLLLLLLLLLLLLLLLL")).toBe(false); // contains L (excluded letter)

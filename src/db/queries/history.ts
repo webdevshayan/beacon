@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { ensureDb, getDb } from "@/db";
 import { runs, scores } from "@/db/schema";
 
@@ -18,21 +18,29 @@ export interface RunSnapshot {
 export async function listRunSnapshots(workspaceId: string, limit = 30): Promise<RunSnapshot[]> {
   await ensureDb();
   const db = getDb();
+  // #47: window over the LATEST `limit` succeeded runs (idx_runs_ws_created
+  // serves the desc scan) — the old asc+limit returned the oldest runs and
+  // pinned the trend chart to them. Scores are fetched only for that run
+  // window (ux_scores_run_domain serves the IN-list), never the workspace's
+  // entire scores table. Output stays ascending for the trend chart.
   const runRows = await db
     .select()
     .from(runs)
     .where(and(eq(runs.workspaceId, workspaceId), eq(runs.status, "succeeded")))
-    .orderBy(asc(runs.queuedAt))
+    .orderBy(desc(runs.queuedAt))
     .limit(limit);
   if (runRows.length === 0) return [];
-  const scoreRows = await db.select().from(scores).where(eq(scores.workspaceId, workspaceId));
+  const scoreRows = await db
+    .select()
+    .from(scores)
+    .where(and(eq(scores.workspaceId, workspaceId), inArray(scores.runId, runRows.map((r) => r.id))));
   const byRun = new Map<string, typeof scoreRows>();
   for (const s of scoreRows) {
     const list = byRun.get(s.runId) ?? [];
     list.push(s);
     byRun.set(s.runId, list);
   }
-  return runRows.map((r) => ({
+  return runRows.reverse().map((r) => ({
     runId: r.id,
     runKey: r.runKey,
     queuedAt: r.queuedAt,
