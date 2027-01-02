@@ -8,6 +8,7 @@ import { extractCitations, buildWatchedHosts } from "./citations";
 import { computeCostMicros, MODEL_CONFIG } from "./config";
 import { recordLedger } from "./ledger";
 import { scoreRun } from "./score";
+import { ulid } from "@/lib/ulid";
 import { cacheKey } from "@/lib/cachekey";
 import { getCachedResponse, putCachedResponse } from "./cache";
 
@@ -137,7 +138,9 @@ export async function runRun(runId: string, options: RunOptions = {}): Promise<R
     await db.transaction(async (tx) => {
       await tx.insert(results).values(
         citationRows.map((c) => ({
-          id: `${runId.slice(0, 8)}-${q.queryId.slice(0, 8)}-${c.domain}-${Math.random().toString(36).slice(2, 8)}`,
+          // #46: monotonic ULID (unique within the run's fixed `now` ms and
+          // across runs) instead of a Math.random-derived composite.
+          id: ulid(now),
           runId,
           workspaceId,
           queryId: q.queryId,

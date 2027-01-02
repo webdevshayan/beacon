@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createTestDb, seedWorkspace, seedQuery, seedRun, type TestDb } from "../helpers/testdb";
 import { runRun } from "@/engine/runner";
+import { isUlid } from "@/lib/ulid";
 import { drainQueue, dispatchRunCore, claimNextQueuedRun, reapStaleRuns } from "@/engine/queue";
 
 const fixture = JSON.parse(
@@ -118,6 +119,17 @@ describe("runRun pipeline (stages 1-9)", () => {
     expect(stale).toHaveLength(0);
     const count = (await db.rawSql<{ n: number }>(`SELECT COUNT(*) AS n FROM results WHERE run_id = ?`, [runId]))[0]?.n;
     expect(count).toBe(8);
+  });
+
+  it("results ids are unique ULIDs (fix #46: primary key is not Math.random-derived)", async () => {
+    const { db, wsId } = await freshPipelineDb();
+    const runId = await seedRun(db, wsId, { status: "running", runKey: "rk-ulid" });
+    await runRun(runId, { fetchImpl: mockFetch() });
+    const rows = await db.rawSql<{ id: string }>(`SELECT id FROM results WHERE run_id = ?`, [runId]);
+    expect(rows).toHaveLength(8);
+    const ids = rows.map((r) => r.id);
+    expect(new Set(ids).size).toBe(ids.length); // PK collision safety across the batch
+    for (const id of ids) expect(isUlid(id)).toBe(true); // 26-char Crockford base32, matches schema convention
   });
 
   it("marks run failed when the LLM key is missing (no crash, ledger row kept)", async () => {
