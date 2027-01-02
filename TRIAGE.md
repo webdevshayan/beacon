@@ -10,7 +10,7 @@ Every open issue was classified against the code at main (tip of 2027-01-02) dur
 | #43 | [security] Dispatch rate limiter is consumed for blocked and idempotent dispatches | Verified unfixed: blocked/idempotent dispatches still consume limiter budget before the outcome is known. |
 | #44 | [security] Server actions execute on POSTs without an Origin header (non-browser clients only) | Verified unfixed: no Origin-header gate exists on server actions at tip. |
 | #45 | [quality] Server Action bodies over 1 MB return HTTP 500 instead of 413 | Verified unfixed: oversize Server Action bodies still surface as HTTP 500; no 413 mapping added. |
-| #46 | [quality] results.id is Math.random-derived, not ULID — collision risk on the primary key | Verified unfixed: src/engine/runner.ts:140 still derives results.id from Math.random(). |
+| #46 | [quality] results.id is Math.random-derived, not ULID — collision risk on the primary key | FIXED 2027-01-02: src/engine/runner.ts now derives results.id via ulid() (beacon#50). |
 | #47 | [perf] listRunSnapshots loads every scores row for the workspace (unbounded with run count) | Verified unfixed: src/db/queries/history.ts:26 still selects scores rows with no bound on workspace/run count. |
 | #48 | [seo] Sitemap/robots use the per-deployment VERCEL_URL; pin the production alias via NEXT_PUBLIC_APP_URL | Verified unfixed: sitemap/robots still key off the per-deployment VERCEL_URL; the production alias is not pinned. |
 
