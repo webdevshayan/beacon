@@ -69,6 +69,10 @@ npm run scan:secrets     # token-shaped string gate
 npm run build && npm run test:e2e  # boots the real server + mock OpenRouter
 ```
 
+## Behind the code
+
+This project is built AI-assisted, and the git history shows it: some commits were written by coding agents working from a task plan, and the issue tracker mixes agent-opened plan items with human review findings. What stays human: the direction, the tradeoffs, and the sign-off on what ships.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
